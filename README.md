@@ -27,6 +27,8 @@ Use it in the same way as Sonarr and Radarr, but for IPTV video-on-demand.
 
 The default folders are `/mediaroot/tvshows` and `/mediaroot/movies`. You can change them in **Settings**.
 
+During a download, the file has the extension `.part`, for example `S01E02.mkv.part`. Plex, Sonarr and Radarr ignore this extension. When the download is complete, the app first gets the forced subtitles, then renames the file in the same folder. The rename is instant and never copies data. When you cancel or remove a download, the app deletes its partial files. It also deletes the folders that this leaves empty, up to the library folder. A folder that contains a file always stays.
+
 Providers often add a prefix to titles, for example `EN - ` or `|DE|`. The app removes these prefixes from folder and file names. You can change the pattern in **Settings**.
 
 ## Run with Docker Compose
@@ -49,6 +51,10 @@ services:
 ```
 
 Open `http://<host>:6789`, go to **Settings**, and add a provider.
+
+- Mount the same host folder to `/mediaroot` that your Sonarr, Radarr and Plex containers use. Then all containers use the same paths.
+- Use one mount for the parent folder, not separate mounts for TV shows and movies. In Docker, a move between two mounts is a copy, also on the same disk.
+- Keep `/config` on a local disk. The SQLite database can become corrupt on an SMB or NFS share.
 
 ### With a VPN container
 

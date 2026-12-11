@@ -40,7 +40,9 @@ type Manager struct {
 }
 
 type job struct {
-	cancel     context.CancelCauseFunc
+	cancel context.CancelCauseFunc
+	// discard tells the job to delete its partial files when it stops.
+	discard    atomic.Bool
 	providerID int64
 	done       atomic.Int64
 	total      atomic.Int64
@@ -234,6 +236,9 @@ func (m *Manager) schedule(ctx context.Context) {
 
 func (m *Manager) runJob(ctx context.Context, j *job, d *Download, p *store.Provider) {
 	err := m.download(ctx, j, d, p)
+	if err != nil && j.discard.Load() {
+		m.cleanup(d)
+	}
 	m.mu.Lock()
 	delete(m.active, d.ID)
 	m.mu.Unlock()
@@ -425,12 +430,17 @@ func (m *Manager) download(ctx context.Context, j *job, d *Download, p *store.Pr
 	return m.finish(ctx, d, p, part)
 }
 
+// finish gets the subtitles, then renames the part file. The subtitles come
+// first, so that a media server finds them when it first sees the video.
 func (m *Manager) finish(ctx context.Context, d *Download, p *store.Provider, part string) error {
+	m.downloadSubtitles(ctx, d, p)
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if err := os.Rename(part, d.DestPath); err != nil {
 		return err
 	}
 	_ = os.Chmod(d.DestPath, FileMode)
-	m.downloadSubtitles(ctx, d, p)
 	return nil
 }
 
@@ -501,6 +511,63 @@ func MkdirAll(dir string) error {
 	return os.Chmod(dir, FileMode)
 }
 
-func removePart(dest string) {
-	_ = os.Remove(dest + partExt)
+// discard stops a download and deletes its partial files. When the download
+// runs, the job deletes the files after it stops, so that it does not
+// create them again.
+func (m *Manager) discard(d *Download) {
+	if d == nil || d.Status == StatusDone || d.Status == StatusSkipped {
+		return
+	}
+	m.mu.Lock()
+	j, running := m.active[d.ID]
+	if running {
+		j.discard.Store(true)
+		j.cancel(stopReason{StatusCancelled})
+	}
+	m.mu.Unlock()
+	if !running {
+		m.cleanup(d)
+	}
+}
+
+// cleanup deletes the part file of a download that did not complete, and
+// subtitle files when there is no video. Then it deletes the folders of the
+// download that are empty, up to the library folder. It never deletes a
+// folder that contains a file.
+func (m *Manager) cleanup(d *Download) {
+	_ = os.Remove(d.DestPath + partExt)
+	if _, err := os.Stat(d.DestPath); err == nil {
+		return
+	}
+	for _, s := range d.Subtitles {
+		if s.Forced {
+			_ = os.Remove(naming.SubtitlePath(d.DestPath, s.Lang, true, s.Ext))
+		}
+	}
+	removeEmptyDirs(filepath.Dir(d.DestPath),
+		[]string{m.st.Setting(store.SettingTVDir), m.st.Setting(store.SettingMovieDir)})
+}
+
+// removeEmptyDirs deletes dir and its parents while they are empty. It stops
+// at a library root, and does nothing for a folder outside the roots.
+func removeEmptyDirs(dir string, roots []string) {
+	dir = filepath.Clean(dir)
+	var root string
+	for _, r := range roots {
+		r = filepath.Clean(r)
+		if r != "" && r != "/" && strings.HasPrefix(dir, r+string(filepath.Separator)) {
+			root = r
+			break
+		}
+	}
+	if root == "" {
+		return
+	}
+	for dir != root && strings.HasPrefix(dir, root+string(filepath.Separator)) {
+		// os.Remove deletes only an empty folder.
+		if err := os.Remove(dir); err != nil {
+			return
+		}
+		dir = filepath.Dir(dir)
+	}
 }

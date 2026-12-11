@@ -213,6 +213,14 @@ func (m *Manager) QueuedKeys(pid int64, kind string) (map[string]string, error) 
 	return out, rows.Err()
 }
 
+func (m *Manager) get(id int64) *Download {
+	list, err := queryDownloads(m.st.DB, `WHERE d.id=?`, id)
+	if err != nil || len(list) == 0 {
+		return nil
+	}
+	return list[0]
+}
+
 // Action changes one download. The action is pause, resume, retry,
 // cancel, remove or top.
 func (m *Manager) Action(id int64, action string) error {
@@ -228,22 +236,14 @@ func (m *Manager) Action(id int64, action string) error {
 		_, err = m.st.DB.Exec(`UPDATE downloads SET status='queued', error='', attempts=0
 			WHERE id=? AND status IN ('paused','failed','cancelled')`, id)
 	case "cancel":
-		m.stop(id, StatusCancelled)
-		var path string
-		_ = m.st.DB.QueryRow(`SELECT dest_path FROM downloads WHERE id=?`, id).Scan(&path)
+		d := m.get(id)
 		_, err = m.st.DB.Exec(`UPDATE downloads SET status='cancelled', finished_at=unixepoch()
 			WHERE id=? AND status IN ('queued','downloading','paused','failed')`, id)
-		if path != "" {
-			removePart(path)
-		}
+		m.discard(d)
 	case "remove":
-		m.stop(id, StatusCancelled)
-		var path, status string
-		_ = m.st.DB.QueryRow(`SELECT dest_path, status FROM downloads WHERE id=?`, id).Scan(&path, &status)
+		d := m.get(id)
 		_, err = m.st.DB.Exec(`DELETE FROM downloads WHERE id=?`, id)
-		if path != "" && status != StatusDone {
-			removePart(path)
-		}
+		m.discard(d)
 	case "top":
 		_, err = m.st.DB.Exec(`UPDATE downloads SET priority=(SELECT coalesce(max(priority),0)+1 FROM downloads)
 			WHERE id=?`, id)

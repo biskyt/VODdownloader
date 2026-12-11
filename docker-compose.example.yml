@@ -26,5 +26,6 @@ services:
       - PORT=6789 # change this if 6789 is in use in the VPN network
     volumes:
       - ./voddownloader/config:/config
+      # Use the same host folder that Sonarr, Radarr and Plex mount to /mediaroot.
       - /path/to/media:/mediaroot # contains tvshows/ and movies/
     restart: unless-stopped
