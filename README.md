@@ -11,15 +11,13 @@ Use it in the same way as Sonarr and Radarr, but for IPTV video-on-demand.
 - **Browse by category**, sorted by name or by date added.
 - **Detail pages** for movies and series, with plot, cast, seasons and episodes.
 - **Season and episode selection.** Tick a season to select all its missing episodes, or tick single episodes.
-- **Library markers.** Posters and episodes that are already on disk get a badge. The app also finds files from Sonarr and Radarr.
+- **Library markers.** Posters and episodes that are already on disk get a badge.
 - **Managed queue.** Series download in season and episode order. Movies download in the order that you added them. You can pause, resume, cancel, retry and move items to the top, and pause the whole queue.
 - **Parallel downloads up to the provider limit.** Set the number of connections for each provider. The default is 1.
 - **Automatic retries** with exponential back-off. Partial files continue from the last byte (HTTP Range), also after a restart.
 - **Forced subtitles.** When the provider lists forced subtitle files, the app downloads them next to the video (`name.en.forced.srt`).
-- **Open permissions.** All files and folders get mode `777`.
-- **Play in the browser or in VLC.** Movies and episodes have a Play button. The server fetches the stream from the provider and passes it on, so the traffic uses the server's network (for example your VPN). Browsers play MP4 files with H.264 video and AAC audio. Many MKV, HEVC and AC3 files do not play in a browser. For these, use **Copy URL**, **Download .m3u** or **Open in VLC**. The stream URL does not contain your provider password. Files that are already in your library play from the disk.
-- **Shared connection limit.** A stream uses one provider connection, in the same way as a download. When no connection is free, the app asks if it can pause a download. The download continues from the same point about one minute after the stream stops.
-- **VPN check.** The header shows the external IP address and country of the container, for example `134.23.4.67 - FR`. A green shield shows when the address is a VPN, proxy or data-centre address. The app asks ip-api.com first, then ipinfo.io, ipwho.is and ipapi.co if a service fails or refuses the request. The result is kept for 10 minutes. Click the address to check again.
+- **Preview in the browser or in VLC.** Movies and episodes have a Play button. The server fetches the stream from the provider and passes it on, so the traffic uses the server's network (for example your VPN). Browsers play MP4 files with H.264 video and AAC audio. Many MKV, HEVC and AC3 files do not play in a browser. For these, use **Copy URL**, **Download .m3u** or **Open in VLC**. The stream URL does not contain your provider password. Files that are already in your library play from the disk.
+- **VPN check.** The header shows the external IP address and country of the container, for example `134.23.4.67 - FR`. 
 
 ## Library layout
 
@@ -30,7 +28,7 @@ Use it in the same way as Sonarr and Radarr, but for IPTV video-on-demand.
 
 The default folders are `/mediaroot/tvshows` and `/mediaroot/movies`. You can change them in **Settings**.
 
-During a download, the file has the extension `.part`, for example `S01E02.mkv.part`. Plex, Sonarr and Radarr ignore this extension. When the download is complete, the app first gets the forced subtitles, then renames the file in the same folder. The rename is instant and never copies data. When you cancel or remove a download, the app deletes its partial files. It also deletes the folders that this leaves empty, up to the library folder. A folder that contains a file always stays.
+During a download, the file has the extension `.part`, for example `S01E02.mkv.part`. Plex, Sonarr and Radarr ignore this extension. When the download is complete, the file is renamed.
 
 Providers often add a prefix to titles, for example `EN - ` or `|DE|`. The app removes these prefixes from folder and file names. You can change the pattern in **Settings**.
 
@@ -55,8 +53,8 @@ services:
 
 Open `http://<host>:6789`, go to **Settings**, and add a provider.
 
-- Mount the same host folder to `/mediaroot` that your Sonarr, Radarr and Plex containers use. Then all containers use the same paths.
-- Use one mount for the parent folder, not separate mounts for TV shows and movies. In Docker, a move between two mounts is a copy, also on the same disk.
+- Mount the same host folder to `/mediaroot` that your Sonarr, Radarr, Plex, etc., containers use. Then all containers use the same paths.
+- Use one mount for the parent folder, not separate mounts for TV shows and movies. In Docker, a move between two mounts is a copy, even on the same disk.
 - Keep `/config` on a local disk. The SQLite database can become corrupt on an SMB or NFS share.
 
 ### With a VPN container
@@ -141,3 +139,9 @@ go test -race ./...
 - A calendar of upcoming episodes.
 - Notifications (ntfy, Discord, webhook) and a Plex, Jellyfin or Kodi library refresh after a download.
 - A bandwidth limit and a download time window.
+
+## Support
+
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-F16061?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/biskyt)   [![GitHub Sponsors](https://img.shields.io/badge/Sponsor-GitHub-ea4aaa?style=for-the-badge&logo=github-sponsors&logoColor=white)](https://github.com/sponsors/biskyt)
+
+_This work is free, with no ads, no tracking and no data collection. If you find it useful, you can support its development by buying me a coffee with the links above._
