@@ -1,0 +1,30 @@
+# Example: VOD Downloader in a stack with a VPN container.
+# VOD Downloader uses the network of the "vpn" service, so all provider
+# traffic goes through the VPN. Publish the web UI port on the VPN service.
+
+services:
+  vpn:
+    image: qmcgaw/gluetun
+    cap_add: [NET_ADMIN]
+    devices: [/dev/net/tun:/dev/net/tun]
+    environment:
+      - VPN_SERVICE_PROVIDER=your-provider
+      # ... your other VPN settings ...
+    ports:
+      - 8989:8989 # Sonarr (example)
+      - 7878:7878 # Radarr (example)
+      - 6789:6789 # VOD Downloader web UI
+    restart: unless-stopped
+
+  voddownloader:
+    image: ghcr.io/biskyt/voddownloader:latest
+    container_name: voddownloader
+    network_mode: "service:vpn"
+    depends_on: [vpn]
+    environment:
+      - TZ=Europe/London
+      - PORT=6789 # change this if 6789 is in use in the VPN network
+    volumes:
+      - ./voddownloader/config:/config
+      - /path/to/media:/mediaroot # contains tvshows/ and movies/
+    restart: unless-stopped
