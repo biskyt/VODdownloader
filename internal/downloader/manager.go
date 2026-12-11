@@ -37,6 +37,7 @@ type Manager struct {
 	mu        sync.Mutex
 	active    map[int64]*job
 	notBefore map[int64]int64 // retry back-off, unix time
+	streams   map[string]*streamSlot
 }
 
 type job struct {
@@ -72,6 +73,7 @@ func New(st *store.Store) *Manager {
 		client:    &http.Client{Transport: tr},
 		wake:      make(chan struct{}, 1),
 		active:    map[int64]*job{},
+		streams:   map[string]*streamSlot{},
 		notBefore: map[int64]int64{},
 	}
 }
@@ -203,6 +205,9 @@ func (m *Manager) schedule(ctx context.Context) {
 	used := map[int64]int{}
 	for _, j := range m.active {
 		used[j.providerID]++
+	}
+	for _, s := range m.streams {
+		used[s.providerID]++
 	}
 	for _, d := range queued {
 		if _, running := m.active[d.ID]; running {

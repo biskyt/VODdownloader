@@ -3,6 +3,7 @@
   import { toast, refreshStatus } from '../lib/state.svelte.js';
   import Icon from '../components/Icon.svelte';
   import DetailHero from '../components/DetailHero.svelte';
+  import { playProvider, playLocal } from '../lib/player.svelte.js';
 
   let { pid, id } = $props();
   let data = $state(null);
@@ -50,6 +51,12 @@
         <Icon name="download" size={17} />
         {d.item.in_library === 'yes' ? 'Download again' : 'Download'}
       </button>
+    {/if}
+    <button class="btn" onclick={() => playProvider({ pid, kind: 'movie', id, ext: d.info.ext, title: d.item.title + (d.item.year ? ` (${d.item.year})` : '') })}>
+      <Icon name="play" size={13} /> Play
+    </button>
+    {#if d.local_path}
+      <button class="btn" onclick={() => playLocal(d.local_path, d.item.title)}><Icon name="library" size={15} /> Play from library</button>
     {/if}
     {#if subs.length}<span class="chip info">Forced subtitles: {subs.map((s) => s.lang).join(', ')}</span>{/if}
   </DetailHero>

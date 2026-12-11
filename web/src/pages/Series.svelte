@@ -4,6 +4,7 @@
   import { toast, refreshStatus } from '../lib/state.svelte.js';
   import Icon from '../components/Icon.svelte';
   import DetailHero from '../components/DetailHero.svelte';
+  import { playProvider, playLocal } from '../lib/player.svelte.js';
 
   let { pid, id } = $props();
   let data = $state(null);
@@ -30,7 +31,16 @@
   const d = $derived(data?.detail);
   const seasons = $derived(d?.info?.seasons || []);
   const qmap = $derived(data?.queue_status || {});
-  const onDisk = (e) => !!data?.detail?.on_disk?.[`${e.season}/${e.episode}`];
+  const diskPath = (e) => data?.detail?.on_disk?.[`${e.season}/${e.episode}`] || '';
+  const onDisk = (e) => !!diskPath(e);
+
+  function play(ev, e) {
+    ev.preventDefault();
+    ev.stopPropagation();
+    const title = `${d.item.title} S${pad(e.season)}E${pad(e.episode)}`;
+    if (onDisk(e)) playLocal(diskPath(e), title);
+    else playProvider({ pid, kind: 'episode', id: e.id, sid: id, ext: e.ext, title });
+  }
   const available = (e) => !qmap[e.id] && !onDisk(e);
 
   function seasonState(s) {
@@ -130,6 +140,9 @@
                   {#if e.duration}<span class="faint small">{e.duration}</span>{/if}
                   {#if e.subtitles?.some((x) => x.forced)}<span class="chip info">Forced subs</span>{/if}
                   {#if onDisk(e)}<span class="chip ok"><Icon name="check" size={12} stroke={3} /> On disk</span>{/if}
+                  <button class="btn ghost icon playbtn" title={onDisk(e) ? 'Play from library' : 'Play (stream via server)'} onclick={(ev) => play(ev, e)}>
+                    <Icon name="play" size={13} />
+                  </button>
                   {#if q === 'downloading'}<span class="chip info">Downloading</span>
                   {:else if q === 'failed'}<span class="chip err">Failed</span>
                   {:else if q}<span class="chip">Queued</span>{/if}
@@ -258,6 +271,14 @@
   }
   .small {
     font-size: 12px;
+  }
+  .playbtn {
+    width: 30px;
+    height: 30px;
+    color: var(--text-2);
+  }
+  .playbtn:hover {
+    color: var(--accent);
   }
   .bar {
     position: fixed;
