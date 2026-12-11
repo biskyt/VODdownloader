@@ -20,6 +20,7 @@ import (
 	"github.com/biskyt/voddownloader/internal/catalog"
 	"github.com/biskyt/voddownloader/internal/downloader"
 	"github.com/biskyt/voddownloader/internal/naming"
+	"github.com/biskyt/voddownloader/internal/netinfo"
 	"github.com/biskyt/voddownloader/internal/provider"
 	"github.com/biskyt/voddownloader/internal/store"
 )
@@ -29,6 +30,7 @@ type Server struct {
 	St      *store.Store
 	Cat     *catalog.Service
 	DL      *downloader.Manager
+	Net     *netinfo.Checker
 	Static  fs.FS
 	Version string
 	img     *http.Client
@@ -60,6 +62,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/downloads/bulk/{action}", s.bulkDownloads)
 	mux.HandleFunc("POST /api/downloads/{id}/{action}", s.downloadAction)
 	mux.HandleFunc("GET /api/img", s.image)
+	mux.HandleFunc("GET /api/ip", s.externalIP)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusNotFound, errors.New("no such API endpoint"))
 	})
@@ -676,6 +679,18 @@ func (s *Server) bulkDownloads(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, map[string]bool{"ok": true})
+}
+
+// externalIP returns the external IP address and country of the app.
+// With refresh=1 it does a new lookup.
+func (s *Server) externalIP(w http.ResponseWriter, r *http.Request) {
+	if s.Net == nil {
+		writeErr(w, http.StatusNotFound, errors.New("IP lookup is off"))
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 40*time.Second)
+	defer cancel()
+	writeJSON(w, s.Net.Get(ctx, r.URL.Query().Get("refresh") == "1"))
 }
 
 // image fetches a poster for the browser. This prevents mixed-content

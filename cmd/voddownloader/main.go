@@ -21,6 +21,7 @@ import (
 	"github.com/biskyt/voddownloader/internal/catalog"
 	"github.com/biskyt/voddownloader/internal/downloader"
 	"github.com/biskyt/voddownloader/internal/naming"
+	"github.com/biskyt/voddownloader/internal/netinfo"
 	"github.com/biskyt/voddownloader/internal/store"
 	"github.com/biskyt/voddownloader/web"
 )
@@ -78,7 +79,7 @@ func main() {
 
 	srv := &http.Server{
 		Addr:              *addr,
-		Handler:           (&api.Server{St: st, Cat: cat, DL: dl, Static: web.Dist(), Version: version}).Handler(),
+		Handler:           (&api.Server{St: st, Cat: cat, DL: dl, Net: netinfo.New(), Static: web.Dist(), Version: version}).Handler(),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	go func() {
