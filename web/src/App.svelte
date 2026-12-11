@@ -6,6 +6,7 @@
   import Icon from './components/Icon.svelte';
   import Toasts from './components/Toasts.svelte';
   import IpBadge from './components/IpBadge.svelte';
+  import Player from './components/Player.svelte';
   import Search from './pages/Search.svelte';
   import Browse from './pages/Browse.svelte';
   import Movie from './pages/Movie.svelte';
@@ -57,6 +58,9 @@
     </nav>
     <div class="right">
       <IpBadge />
+      {#if app.status?.streams > 0}
+        <span class="speed streaming" title="A stream uses a provider connection"><Icon name="play" size={12} /> Streaming</span>
+      {/if}
       {#if app.status && app.status.active > 0 && app.status.speed > 0}
         <a class="speed" href="#/queue" title="Download speed">
           <Icon name="download" size={15} />
@@ -117,6 +121,7 @@
   {/if}
 </main>
 
+<Player />
 <Toasts />
 
 <style>
@@ -201,6 +206,9 @@
     font-weight: 650;
     color: var(--ok);
     font-variant-numeric: tabular-nums;
+  }
+  .speed.streaming {
+    color: var(--info);
   }
   .speed.paused {
     color: var(--warn);

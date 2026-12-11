@@ -101,7 +101,10 @@ func TestQueueOrderAndRetry(t *testing.T) {
 	// The flaky movie failed once and waits for a retry.
 	var status, msg string
 	var attempts int
-	st.DB.QueryRow(`SELECT status, error, attempts FROM downloads WHERE kind='movie'`).Scan(&status, &msg, &attempts)
+	waitFor(t, 10*time.Second, func() bool {
+		st.DB.QueryRow(`SELECT status, error, attempts FROM downloads WHERE kind='movie'`).Scan(&status, &msg, &attempts)
+		return attempts > 0
+	})
 	if status != "queued" || attempts != 1 || msg == "" {
 		t.Fatalf("flaky movie: status=%s attempts=%d err=%q", status, attempts, msg)
 	}

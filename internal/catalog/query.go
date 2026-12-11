@@ -104,11 +104,11 @@ var episodeFileRe = regexp.MustCompile(`(?i)S(\d{1,3})E(\d{1,4})`)
 var videoExts = map[string]bool{".mkv": true, ".mp4": true, ".avi": true, ".m4v": true, ".mov": true,
 	".ts": true, ".wmv": true, ".mpg": true, ".webm": true, ".flv": true}
 
-// Episodes returns a set of "season/episode" keys of the episodes of a
-// series that exist on disk. It finds files from this app and from Sonarr,
-// which uses names such as "Show - S01E02 - Title.mkv".
-func (l Library) Episodes(series string) map[string]bool {
-	out := map[string]bool{}
+// Episodes returns the path of each episode of a series that exists on
+// disk, by "season/episode" key. It finds files from this app and from
+// Sonarr, which uses names such as "Show - S01E02 - Title.mkv".
+func (l Library) Episodes(series string) map[string]string {
+	out := map[string]string{}
 	root := naming.SeriesDir(l.TVDir, series)
 	_ = filepath.WalkDir(root, func(p string, d os.DirEntry, err error) error {
 		if err != nil || d.IsDir() || !videoExts[strings.ToLower(filepath.Ext(p))] {
@@ -118,11 +118,32 @@ func (l Library) Episodes(series string) map[string]bool {
 			var se, ep int
 			fmt.Sscanf(m[1], "%d", &se)
 			fmt.Sscanf(m[2], "%d", &ep)
-			out[fmt.Sprintf("%d/%d", se, ep)] = true
+			key := fmt.Sprintf("%d/%d", se, ep)
+			if _, ok := out[key]; !ok {
+				out[key] = p
+			}
 		}
 		return nil
 	})
 	return out
+}
+
+// firstVideo returns the largest video file in dir, or "".
+func firstVideo(dir string) string {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return ""
+	}
+	best, size := "", int64(-1)
+	for _, e := range entries {
+		if e.IsDir() || !videoExts[strings.ToLower(filepath.Ext(e.Name()))] {
+			continue
+		}
+		if fi, err := e.Info(); err == nil && fi.Size() > size {
+			best, size = filepath.Join(dir, e.Name()), fi.Size()
+		}
+	}
+	return best
 }
 
 // SearchResult holds the movies and series that match a query.
@@ -232,6 +253,7 @@ type MovieDetail struct {
 	Item      *Item               `json:"item"`
 	Info      *provider.MovieInfo `json:"info"`
 	Path      string              `json:"path"`
+	LocalPath string              `json:"local_path,omitempty"`
 	InfoError string              `json:"info_error,omitempty"`
 }
 
@@ -285,6 +307,9 @@ func (s *Service) Movie(ctx context.Context, pid int64, id string) (*MovieDetail
 	lib.Mark([]*Item{it})
 	if _, err := os.Stat(d.Path); err == nil {
 		it.InLibrary = "yes"
+		d.LocalPath = d.Path
+	} else if it.InLibrary == "yes" {
+		d.LocalPath = firstVideo(filepath.Dir(d.Path))
 	}
 	return d, nil
 }
@@ -293,9 +318,9 @@ func (s *Service) Movie(ctx context.Context, pid int64, id string) (*MovieDetail
 type SeriesDetail struct {
 	Item *Item                `json:"item"`
 	Info *provider.SeriesInfo `json:"info"`
-	// OnDisk holds "season/episode" keys of episodes that exist on disk.
-	OnDisk map[string]bool `json:"on_disk"`
-	Folder string          `json:"folder"`
+	// OnDisk holds the path of each episode on disk, by "season/episode".
+	OnDisk map[string]string `json:"on_disk"`
+	Folder string            `json:"folder"`
 }
 
 // Series returns the detail of a series with its seasons and episodes.

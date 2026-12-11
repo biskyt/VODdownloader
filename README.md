@@ -17,6 +17,8 @@ Use it in the same way as Sonarr and Radarr, but for IPTV video-on-demand.
 - **Automatic retries** with exponential back-off. Partial files continue from the last byte (HTTP Range), also after a restart.
 - **Forced subtitles.** When the provider lists forced subtitle files, the app downloads them next to the video (`name.en.forced.srt`).
 - **Open permissions.** All files and folders get mode `777`.
+- **Play in the browser or in VLC.** Movies and episodes have a Play button. The server fetches the stream from the provider and passes it on, so the traffic uses the server's network (for example your VPN). Browsers play MP4 files with H.264 video and AAC audio. Many MKV, HEVC and AC3 files do not play in a browser. For these, use **Copy URL**, **Download .m3u** or **Open in VLC**. The stream URL does not contain your provider password. Files that are already in your library play from the disk.
+- **Shared connection limit.** A stream uses one provider connection, in the same way as a download. When no connection is free, the app asks if it can pause a download. The download continues from the same point about one minute after the stream stops.
 - **VPN check.** The header shows the external IP address and country of the container, for example `134.23.4.67 - FR`. A green shield shows when the address is a VPN, proxy or data-centre address. The app asks ip-api.com first, then ipinfo.io, ipwho.is and ipapi.co if a service fails or refuses the request. The result is kept for 10 minutes. Click the address to check again.
 
 ## Library layout

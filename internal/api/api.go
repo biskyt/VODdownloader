@@ -63,6 +63,13 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/downloads/{id}/{action}", s.downloadAction)
 	mux.HandleFunc("GET /api/img", s.image)
 	mux.HandleFunc("GET /api/ip", s.externalIP)
+	mux.HandleFunc("POST /api/stream/reserve", s.reserveStream)
+	mux.HandleFunc("GET /api/stream/{pid}/movie/{id}/{name}", s.stream)
+	mux.HandleFunc("HEAD /api/stream/{pid}/movie/{id}/{name}", s.stream)
+	mux.HandleFunc("GET /api/stream/{pid}/episode/{sid}/{eid}/{name}", s.stream)
+	mux.HandleFunc("HEAD /api/stream/{pid}/episode/{sid}/{eid}/{name}", s.stream)
+	mux.HandleFunc("GET /api/local/{name}", s.localFile)
+	mux.HandleFunc("HEAD /api/local/{name}", s.localFile)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusNotFound, errors.New("no such API endpoint"))
 	})
@@ -227,6 +234,7 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request) {
 		"paused":    s.DL.Paused(),
 		"active":    s.DL.ActiveCount(),
 		"speed":     s.DL.TotalSpeed(),
+		"streams":   s.DL.StreamCount(),
 	})
 }
 

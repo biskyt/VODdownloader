@@ -3,8 +3,8 @@ package netinfo
 import (
 	"context"
 	"net/http"
-	"os"
 	"net/http/httptest"
+	"os"
 	"sync/atomic"
 	"testing"
 	"time"
