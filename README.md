@@ -17,6 +17,7 @@ Use it in the same way as Sonarr and Radarr, but for IPTV video-on-demand.
 - **Automatic retries** with exponential back-off. Partial files continue from the last byte (HTTP Range), also after a restart.
 - **Forced subtitles.** When the provider lists forced subtitle files, the app downloads them next to the video (`name.en.forced.srt`).
 - **Open permissions.** All files and folders get mode `777`.
+- **VPN check.** The header shows the external IP address and country of the container, for example `134.23.4.67 - FR`. A green shield shows when the address is a VPN, proxy or data-centre address. The app asks ip-api.com first, then ipinfo.io, ipwho.is and ipapi.co if a service fails or refuses the request. The result is kept for 10 minutes. Click the address to check again.
 
 ## Library layout
 

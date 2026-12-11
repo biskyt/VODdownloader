@@ -5,6 +5,7 @@
   import { bytes } from './lib/api.js';
   import Icon from './components/Icon.svelte';
   import Toasts from './components/Toasts.svelte';
+  import IpBadge from './components/IpBadge.svelte';
   import Search from './pages/Search.svelte';
   import Browse from './pages/Browse.svelte';
   import Movie from './pages/Movie.svelte';
@@ -55,6 +56,7 @@
       {/each}
     </nav>
     <div class="right">
+      <IpBadge />
       {#if app.status && app.status.active > 0 && app.status.speed > 0}
         <a class="speed" href="#/queue" title="Download speed">
           <Icon name="download" size={15} />
